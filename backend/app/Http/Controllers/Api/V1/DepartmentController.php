@@ -62,11 +62,19 @@ class DepartmentController extends Controller
     #[DeleteOp('/departments/{id}', 'Departments', 'Delete a department', description: 'Returns 409 while any employee record (including archived ones) belongs to it.')]
     public function destroy(Department $department): Response
     {
-        $count = $department->employees()->withTrashed()->count();
+        $current = $department->employees()->count();
+        $archived = $department->employees()->onlyTrashed()->count();
 
-        if ($count > 0) {
+        if ($current > 0) {
             throw new BusinessRuleException(
-                "{$department->name} still has {$count} employee record(s). Reassign them to another department first.",
+                "{$department->name} still has {$current} employee record(s). Reassign them to another department first.",
+                'DEPARTMENT_HAS_EMPLOYEES',
+            );
+        }
+
+        if ($archived > 0) {
+            throw new BusinessRuleException(
+                "{$department->name} is kept because {$archived} archived employee record(s) reference it. Rename it or leave it unused instead.",
                 'DEPARTMENT_HAS_EMPLOYEES',
             );
         }

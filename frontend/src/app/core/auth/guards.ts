@@ -38,7 +38,9 @@ export const guestAreaMatch: CanMatchFn = async (_route, segments) => {
 export const permissionGuard: CanMatchFn = async (route) => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  await auth.ensureSession();
+  // canMatch runs before the shell's canActivate. A guest is let through here so
+  // authGuard can send them to /login with the URL they asked for.
+  if (!(await auth.ensureSession())) return true;
 
   const all = (route.data?.['permission'] as string | string[] | undefined) ?? [];
   const any = (route.data?.['anyPermission'] as string[] | undefined) ?? [];

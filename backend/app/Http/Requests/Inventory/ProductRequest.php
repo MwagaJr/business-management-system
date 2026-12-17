@@ -56,4 +56,9 @@ class ProductRequest extends FormRequest
             'quantity_on_hand.prohibited' => 'Stock levels change through stock movements only.',
         ];
     }
+
+    public function attributes(): array
+    {
+        return ['sku' => 'SKU'];
+    }
 }

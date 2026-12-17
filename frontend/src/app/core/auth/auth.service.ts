@@ -117,7 +117,8 @@ export class AuthService {
     this.currentUser.set(null);
     this.session = Promise.resolve(null);
     const queryParams: Record<string, string> = {};
-    if (returnUrl && returnUrl !== '/') queryParams['returnUrl'] = returnUrl;
+    const worthReturning = returnUrl && returnUrl !== '/' && !/^\/(login|forbidden)\b/.test(returnUrl);
+    if (worthReturning) queryParams['returnUrl'] = returnUrl;
     if (reason) queryParams['reason'] = reason;
     void this.router.navigate(['/login'], { queryParams });
   }

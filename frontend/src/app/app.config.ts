@@ -1,6 +1,7 @@
 import { provideHttpClient, withFetch, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
 import {
   ApplicationConfig,
+  ErrorHandler,
   Injectable,
   inject,
   provideAppInitializer,
@@ -19,6 +20,7 @@ import {
   withViewTransitions,
 } from '@angular/router';
 import { apiInterceptor } from '@core/http/api.interceptor';
+import { AppErrorHandler } from '@core/http/app-error-handler';
 import { AppSettingsService } from '@core/services/app-settings.service';
 import { routes } from './app.routes';
 
@@ -37,6 +39,7 @@ class AppTitleStrategy extends TitleStrategy {
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    { provide: ErrorHandler, useClass: AppErrorHandler },
     provideBrowserGlobalErrorListeners(),
     provideRouter(
       routes,

@@ -105,8 +105,13 @@ it('manages departments and refuses to delete one that has employees', function 
     $this->postJson('/api/v1/departments', ['code' => 'RND', 'name' => 'Research'])
         ->assertJsonValidationErrors(['code', 'name']);
 
-    Employee::factory()->create(['department_id' => $id]);
+    $employee = Employee::factory()->create(['department_id' => $id]);
     expectApiError($this->deleteJson("/api/v1/departments/{$id}"), 409, 'DEPARTMENT_HAS_EMPLOYEES');
+
+    // Archived employees still reference the department, with a message that says so.
+    $employee->delete();
+    expectApiError($this->deleteJson("/api/v1/departments/{$id}"), 409, 'DEPARTMENT_HAS_EMPLOYEES')
+        ->assertJsonPath('message', fn (string $m) => str_contains($m, 'archived'));
 
     $empty = Department::factory()->create();
     $this->deleteJson("/api/v1/departments/{$empty->id}")->assertNoContent();
