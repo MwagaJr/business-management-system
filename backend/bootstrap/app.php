@@ -21,6 +21,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Sanctum SPA authentication: requests from SANCTUM_STATEFUL_DOMAINS get session + CSRF.
         $middleware->statefulApi();
 
+        // Behind a reverse proxy (the Docker Nginx, or a TLS-terminating host Nginx), trust its
+        // X-Forwarded-* headers so client IPs (rate limits) and HTTPS URLs are right.
+        // TRUSTED_PROXIES: "*" (the connecting proxy) or a comma-separated list of IPs/CIDRs.
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
         $middleware->alias([
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,

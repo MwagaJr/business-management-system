@@ -1,0 +1,111 @@
+# Production stack. Configuration comes from .env.production (copy .env.production.example):
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# The web container listens on 127.0.0.1:${APP_PORT} only. A host Nginx (or another proxy)
+# terminates TLS in front of it: see docs/04-deployment.md.
+name: meridian-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-laravel: &laravel
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile
+  image: meridian-app:${IMAGE_TAG:-latest}
+  restart: always
+  logging: *logging
+  environment:
+    APP_NAME: ${APP_NAME:-Meridian BMS}
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?Set APP_KEY in .env.production}
+    APP_URL: ${APP_URL:?Set APP_URL in .env.production}
+    FRONTEND_URL: ${APP_URL}
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: ${LOG_LEVEL:-warning}
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: ${DB_DATABASE:-meridian}
+    DB_USERNAME: ${DB_USERNAME:-meridian}
+    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.production}
+    SESSION_DRIVER: database
+    SESSION_DOMAIN: "null"
+    SESSION_SECURE_COOKIE: "true"
+    SANCTUM_STATEFUL_DOMAINS: ${APP_DOMAIN:?Set APP_DOMAIN in .env.production}
+    # Only the host proxy can reach the web container, and it overwrites X-Forwarded-For.
+    TRUSTED_PROXIES: "*"
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    MAIL_MAILER: ${MAIL_MAILER:-smtp}
+    MAIL_SCHEME: ${MAIL_SCHEME:-null}
+    MAIL_HOST: ${MAIL_HOST:-}
+    MAIL_PORT: ${MAIL_PORT:-587}
+    MAIL_USERNAME: ${MAIL_USERNAME:-}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-no-reply@example.com}
+    MAIL_FROM_NAME: ${APP_NAME:-Meridian BMS}
+    # First boot only: the initial Super Admin (ignored once any user exists).
+    ADMIN_NAME: ${ADMIN_NAME:-System Administrator}
+    ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+    DEMO_MONTHS: ${DEMO_MONTHS:-12}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: always
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-meridian}
+      POSTGRES_USER: ${DB_USERNAME:-meridian}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.production}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    <<: *laravel
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5m
+      start_interval: 2s
+
+  queue:
+    <<: *laravel
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    image: meridian-web:${IMAGE_TAG:-latest}
+    restart: always
+    logging: *logging
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  pgdata:

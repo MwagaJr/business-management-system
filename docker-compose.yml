@@ -1,7 +1,55 @@
-# Development services.
-# Phase 2: database + mail catcher only (the API and SPA run on the host).
-# Phase 7 extends this with the php-fpm, queue and nginx services.
+# Local stack. Two ways to use it:
+#
+#   docker compose up -d --build
+#       The whole application at http://localhost:8080. The first boot migrates and loads
+#       the demo data (one to two minutes); `docker compose logs -f app` shows progress.
+#
+#   docker compose up -d postgres mailpit
+#       Only PostgreSQL and Mailpit, for development on the host with `php artisan serve`
+#       and `npm start` (hot reload). See the README.
+#
+# Mailpit (the outgoing mail catcher) is at http://localhost:8025 in both cases.
+# docker-compose.prod.yml is the production variant.
 name: meridian
+
+x-laravel: &laravel
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile
+  image: meridian-app:local
+  restart: unless-stopped
+  environment:
+    APP_NAME: Meridian BMS
+    APP_ENV: production
+    APP_DEBUG: "false"
+    # Empty: a key is generated on first boot and kept in the app-keys volume.
+    APP_KEY: ${APP_KEY:-}
+    APP_URL: http://localhost:${APP_PORT:-8080}
+    FRONTEND_URL: http://localhost:${APP_PORT:-8080}
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: ${DB_DATABASE:-meridian}
+    DB_USERNAME: ${DB_USERNAME:-meridian}
+    DB_PASSWORD: ${DB_PASSWORD:-secret}
+    SESSION_DRIVER: database
+    # Host-only cookies, so both localhost and 127.0.0.1 work.
+    SESSION_DOMAIN: "null"
+    SESSION_SECURE_COOKIE: "false"
+    SANCTUM_STATEFUL_DOMAINS: localhost:${APP_PORT:-8080},127.0.0.1:${APP_PORT:-8080}
+    TRUSTED_PROXIES: "*"
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    MAIL_MAILER: smtp
+    MAIL_HOST: mailpit
+    MAIL_PORT: "1025"
+    MAIL_FROM_ADDRESS: no-reply@meridian-bms.test
+    MAIL_FROM_NAME: Meridian BMS
+    SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+  volumes:
+    - app-keys:/var/lib/meridian
 
 services:
   postgres:
@@ -29,5 +77,41 @@ services:
       - "127.0.0.1:${MAIL_FORWARD_PORT:-1025}:1025"
       - "127.0.0.1:${MAILPIT_DASHBOARD_PORT:-8025}:8025"
 
+  # Laravel API (PHP-FPM). Healthy once migrations and seeding have finished.
+  app:
+    <<: *laravel
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 5m
+      start_interval: 2s
+
+  # Background jobs (database queue).
+  queue:
+    <<: *laravel
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # Angular build + reverse proxy to the API.
+  web:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    image: meridian-web:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+
 volumes:
   pgdata:
+  app-keys:

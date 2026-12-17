@@ -1,0 +1,24 @@
+# Build context is the repository root; send only what the images need.
+.git
+**/.env
+**/.env.*
+**/node_modules
+**/.DS_Store
+docs
+
+backend/vendor
+backend/bootstrap/cache/*.php
+backend/storage/logs
+backend/storage/pail
+backend/storage/framework/cache
+backend/storage/framework/sessions
+backend/storage/framework/testing
+backend/storage/framework/views
+backend/storage/app/private
+backend/.phpunit.cache
+backend/tests
+
+frontend/dist
+frontend/.angular
+frontend/e2e
+frontend/public/icons.svg
