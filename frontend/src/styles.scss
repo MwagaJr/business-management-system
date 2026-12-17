@@ -1,1 +1,600 @@
-/* You can add global styles to this file, and also import other style files */
+// Meridian BMS design system.
+// Our own tokens (--mb-*) drive layout and semantic colour; Angular Material's system tokens
+// are mapped onto them so components and custom UI share one palette in light and dark mode.
+@use '@angular/material' as mat;
+
+// ---------------------------------------------------------------------------------------------
+// Tokens. light-dark() follows `color-scheme`, which ThemeService sets on <html>.
+// ---------------------------------------------------------------------------------------------
+:root {
+  color-scheme: light;
+
+  --mb-font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --mb-bg: light-dark(#f5f4f0, #0c0f15);
+  --mb-surface: light-dark(#ffffff, #141922);
+  --mb-surface-2: light-dark(#faf9f6, #191f2a);
+  --mb-hover: light-dark(#f2f1ec, #1e2531);
+  --mb-border: light-dark(#e5e2da, #262e3c);
+  --mb-border-strong: light-dark(#d3cfc4, #344055);
+
+  --mb-text: light-dark(#151821, #e8eaf0);
+  --mb-text-2: light-dark(#575e6e, #a3abbb);
+  --mb-text-3: light-dark(#8a909e, #6f798b);
+
+  --mb-brand: light-dark(#2448c8, #8ea6ff);
+  --mb-brand-strong: light-dark(#1a379e, #b4c4ff);
+  --mb-brand-soft: light-dark(#e9edfb, #1c2647);
+  --mb-on-brand: light-dark(#ffffff, #0c1430);
+
+  // Semantic colours (income/expense/warning/info) and their tinted backgrounds.
+  --mb-income: light-dark(#0b875b, #3ecf8e);
+  --mb-income-soft: light-dark(#e3f4ec, #12301f);
+  --mb-expense: light-dark(#d1452f, #ff8a75);
+  --mb-expense-soft: light-dark(#fbe9e5, #3a1a15);
+  --mb-warning: light-dark(#b86e00, #f5b544);
+  --mb-warning-soft: light-dark(#fdf1dc, #33260d);
+  --mb-info: light-dark(#2563eb, #7aa7ff);
+  --mb-info-soft: light-dark(#e6efff, #142540);
+  --mb-neutral-soft: light-dark(#efeee9, #222937);
+
+  // The sidebar stays dark in both modes.
+  --mb-ink: #0e1320;
+  --mb-ink-2: #171e2f;
+  --mb-ink-3: #232c41;
+  --mb-ink-text: #b9c0d0;
+  --mb-ink-text-strong: #ffffff;
+  --mb-ink-accent: #8ea6ff;
+
+  --mb-radius: 10px;
+  --mb-radius-sm: 6px;
+  --mb-shadow: 0 1px 2px rgb(16 24 40 / 0.05);
+  --mb-shadow-lg: 0 12px 32px -8px rgb(16 24 40 / 0.18);
+  --mb-sidebar-width: 248px;
+  --mb-sidebar-collapsed: 72px;
+  --mb-topbar-height: 60px;
+}
+
+html.dark {
+  color-scheme: dark;
+  --mb-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --mb-shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Angular Material: M3 theme that follows color-scheme, then mapped onto our tokens.
+// ---------------------------------------------------------------------------------------------
+html {
+  @include mat.theme((
+    color: (primary: mat.$blue-palette, tertiary: mat.$orange-palette, theme-type: color-scheme),
+    typography: (plain-family: var(--mb-font), brand-family: var(--mb-font)),
+    density: -2,
+  ));
+
+  @include mat.theme-overrides((
+    primary: var(--mb-brand),
+    on-primary: var(--mb-on-brand),
+    primary-container: var(--mb-brand-soft),
+    on-primary-container: var(--mb-brand-strong),
+    error: var(--mb-expense),
+    surface: var(--mb-surface),
+    on-surface: var(--mb-text),
+    on-surface-variant: var(--mb-text-2),
+    background: var(--mb-bg),
+    surface-container-lowest: var(--mb-surface),
+    surface-container-low: var(--mb-surface),
+    surface-container: var(--mb-surface),
+    surface-container-high: var(--mb-surface),
+    surface-container-highest: var(--mb-surface-2),
+    outline: var(--mb-border-strong),
+    outline-variant: var(--mb-border),
+    corner-extra-small: 6px,
+    corner-small: 8px,
+    corner-medium: 10px,
+    corner-large: 14px,
+    corner-extra-large: 18px,
+  ));
+
+  // Component-level refinements.
+  @include mat.table-overrides((
+    background-color: transparent,
+    header-headline-color: var(--mb-text-2),
+    header-headline-size: 12px,
+    header-headline-weight: 600,
+    header-container-height: 42px,
+    row-item-container-height: 52px,
+    row-item-outline-color: var(--mb-border),
+    row-item-label-text-size: 13.5px,
+  ));
+  @include mat.paginator-overrides((container-background-color: transparent));
+  @include mat.dialog-overrides((container-shape: 14px, container-color: var(--mb-surface)));
+  @include mat.card-overrides((outlined-outline-color: var(--mb-border)));
+  @include mat.snack-bar-overrides((
+    container-color: var(--mb-ink),
+    supporting-text-color: #fff,
+    button-color: var(--mb-ink-accent),
+  ));
+  @include mat.button-overrides((
+    filled-container-shape: 8px,
+    outlined-container-shape: 8px,
+    text-container-shape: 8px,
+    protected-container-shape: 8px,
+    outlined-outline-color: var(--mb-border-strong),
+  ));
+  @include mat.form-field-overrides((
+    outlined-outline-color: var(--mb-border-strong),
+    outlined-container-shape: 8px,
+  ));
+  @include mat.chips-overrides((container-shape-radius: 999px));
+  @include mat.tooltip-overrides((container-color: var(--mb-ink), supporting-text-color: #fff));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Base
+// ---------------------------------------------------------------------------------------------
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--mb-font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mb-text);
+  background: var(--mb-bg);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+a {
+  color: var(--mb-brand);
+  text-decoration: none;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--mb-brand);
+  outline-offset: 2px;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Layout primitives
+// ---------------------------------------------------------------------------------------------
+.page {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px 28px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  @media (max-width: 768px) {
+    padding: 16px 14px 40px;
+  }
+}
+
+.card {
+  background: var(--mb-surface);
+  border: 1px solid var(--mb-border);
+  border-radius: var(--mb-radius);
+  box-shadow: var(--mb-shadow);
+}
+
+.card-pad {
+  padding: 20px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--mb-border);
+
+  h2,
+  h3 {
+    font-size: 15px;
+  }
+  .sub {
+    font-size: 12.5px;
+    color: var(--mb-text-3);
+  }
+}
+
+.grid {
+  display: grid;
+  gap: 16px;
+}
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.span-2 {
+  grid-column: span 2;
+}
+@media (max-width: 1100px) {
+  .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .grid-2,
+  .grid-3,
+  .grid-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .span-2 {
+    grid-column: auto;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.spacer {
+  flex: 1 1 auto;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Text & numbers
+// ---------------------------------------------------------------------------------------------
+.muted {
+  color: var(--mb-text-2);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.subtle {
+  color: var(--mb-text-3);
+}
+.small {
+  font-size: 12.5px;
+}
+.mono {
+  font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
+  font-size: 12.5px;
+}
+.num,
+.mat-column-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right !important;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+.income {
+  color: var(--mb-income);
+}
+.expense {
+  color: var(--mb-expense);
+}
+.warning {
+  color: var(--mb-warning);
+}
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tables
+// ---------------------------------------------------------------------------------------------
+.table-card {
+  overflow: hidden;
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+  }
+
+  th.mat-mdc-header-cell {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--mb-surface-2);
+    white-space: nowrap;
+  }
+
+  td.mat-mdc-cell,
+  th.mat-mdc-header-cell {
+    padding: 0 12px;
+    &:first-of-type {
+      padding-left: 20px;
+    }
+    &:last-of-type {
+      padding-right: 20px;
+    }
+  }
+
+  tr.clickable {
+    cursor: pointer;
+    &:hover td {
+      background: var(--mb-hover);
+    }
+  }
+
+  tr.mat-mdc-row:last-of-type td {
+    border-bottom: none;
+  }
+
+  .mat-mdc-paginator {
+    border-top: 1px solid var(--mb-border);
+  }
+}
+
+.cell-primary {
+  font-weight: 560;
+  color: var(--mb-text);
+}
+.cell-secondary {
+  font-size: 12px;
+  color: var(--mb-text-3);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Forms & dialogs
+// ---------------------------------------------------------------------------------------------
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 4px;
+
+  .full {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.form-section-title {
+  grid-column: 1 / -1;
+  margin: 12px 0 10px;
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mb-text-3);
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.dialog-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mat-mdc-dialog-actions {
+  gap: 8px;
+  padding: 12px 24px 20px !important;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Skeletons
+// ---------------------------------------------------------------------------------------------
+.skeleton {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--mb-hover) 25%, var(--mb-border) 37%, var(--mb-hover) 63%);
+  background-size: 400% 100%;
+  animation: mb-shimmer 1.4s ease infinite;
+}
+
+@keyframes mb-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Material tweaks
+// ---------------------------------------------------------------------------------------------
+.mat-icon {
+  flex-shrink: 0;
+}
+.mat-icon.sm {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+// Filled buttons carry an icon + label on one baseline.
+.mat-mdc-unelevated-button .mat-icon,
+.mat-mdc-outlined-button .mat-icon,
+.mat-mdc-button .mat-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.mat-mdc-snack-bar-container.toast-error {
+  --mat-snack-bar-container-color: #7f1d1d;
+}
+.mat-mdc-snack-bar-container.toast-success {
+  --mat-snack-bar-button-color: #6ee7b7;
+}
+
+.mat-mdc-menu-panel {
+  border: 1px solid var(--mb-border);
+}
+
+.cdk-overlay-dark-backdrop {
+  background: rgb(10 14 24 / 0.45);
+}
+
+// ---------------------------------------------------------------------------------------------
+// List pages: filter toolbar, avatars, compact cell stacks
+// ---------------------------------------------------------------------------------------------
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--mb-border);
+}
+
+// Form fields in the toolbar (date ranges) match the 40px filter selects.
+.list-toolbar .mat-mdc-form-field {
+  font-size: 14px;
+
+  .mat-mdc-form-field-infix {
+    min-height: 40px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .mat-mdc-form-field-icon-suffix .mat-mdc-icon-button {
+    --mat-icon-button-state-layer-size: 36px;
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+  }
+}
+
+// A bare mat-select styled like an input, for toolbar filters. The doubled class beats
+// MatSelect's own `width: 100%`, whose styles are injected after this sheet.
+.mat-mdc-select.filter-select {
+  width: 180px;
+  height: 40px;
+  padding: 0 12px;
+  display: flex !important;
+  align-items: center;
+  border: 1px solid var(--mb-border-strong);
+  border-radius: 8px;
+  background: var(--mb-surface);
+  --mat-select-trigger-text-size: 14px;
+
+  &.narrow {
+    width: 140px;
+  }
+  @media (max-width: 600px) {
+    &,
+    &.narrow {
+      flex: 1 1 140px;
+      width: auto;
+    }
+  }
+  &:focus-within {
+    border-color: var(--mb-brand);
+  }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--mb-brand-soft);
+  color: var(--mb-brand);
+  font-size: 12px;
+  font-weight: 650;
+
+  &.lg {
+    width: 56px;
+    height: 56px;
+    font-size: 19px;
+  }
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 200px;
+}
+
+.stack-tight {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.reloading {
+  opacity: 0.55;
+  transition: opacity 120ms;
+  pointer-events: none;
+}
+
+// Definition list for detail pages.
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 18px 24px;
+  margin: 0;
+  padding: 20px;
+
+  dt {
+    font-size: 12px;
+    font-weight: 560;
+    color: var(--mb-text-3);
+    margin-bottom: 2px;
+  }
+  dd {
+    margin: 0;
+    color: var(--mb-text);
+    overflow-wrap: anywhere;
+  }
+}

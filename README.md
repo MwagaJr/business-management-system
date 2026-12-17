@@ -34,10 +34,12 @@ php artisan migrate:fresh --seed    # ~60 s: builds 12 months of demo data
 # 3. Frontend
 cd ../frontend
 npm install
-npx ng serve                        # http://localhost:4200
+npm start                           # http://localhost:4200 (builds the icon sprite first)
 ```
 
 Run the API with `php artisan serve` (http://localhost:8000). Interactive API documentation (Swagger UI) is at http://localhost:8000/api/documentation; after changing endpoint annotations, regenerate it with `php artisan l5-swagger:generate`.
+
+The Angular dev server proxies `/api` and `/sanctum` to `127.0.0.1:8000` (see `frontend/proxy.conf.json`), so the browser sees one origin and Sanctum's cookie session works without CORS. If the API runs on another port, edit the proxy targets. Sign-in is cookie-based: `SANCTUM_STATEFUL_DOMAINS` must include `localhost:4200` and `SESSION_DOMAIN` must be `localhost` (both are set in `.env.example`).
 
 Demo login (every account uses the password `Password123!`): `superadmin@meridian.test`, `admin@`, `finance@`, `hr@`, `sales@`, `inventory@` and `viewer@meridian.test`. See [docs/03-database.md](docs/03-database.md#demo-accounts).
 
