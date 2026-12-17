@@ -9,6 +9,10 @@ export const authGuard: CanActivateFn = async (_route, state) => {
 
   if (await auth.ensureSession()) return true;
 
+  // A deactivated account cannot come back, so there is nowhere to return to.
+  if (auth.signedOutReason() === 'deactivated') {
+    return router.createUrlTree(['/login'], { queryParams: { reason: 'deactivated' } });
+  }
   return router.createUrlTree(['/login'], state.url === '/' ? {} : { queryParams: { returnUrl: state.url } });
 };
 

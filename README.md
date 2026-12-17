@@ -43,6 +43,22 @@ The Angular dev server proxies `/api` and `/sanctum` to `127.0.0.1:8000` (see `f
 
 Demo login (every account uses the password `Password123!`): `superadmin@meridian.test`, `admin@`, `finance@`, `hr@`, `sales@`, `inventory@` and `viewer@meridian.test`. See [docs/03-database.md](docs/03-database.md#demo-accounts).
 
+## Tests
+
+| Suite | Command | What it covers |
+|---|---|---|
+| Backend (Pest) | `cd backend && ./vendor/bin/pest` | Every endpoint's happy path and its 401/403/404/409/422 responses, services, report queries, and an N+1 guard that fails if a list's query count grows with its rows. Runs against `meridian_testing`. |
+| Frontend unit (Vitest) | `cd frontend && npm test -- --watch=false` | Auth service, route guards, HTTP interceptor, error handler, pipes, form helpers, the `*can` directive, URL-backed list state. |
+| End to end (Playwright) | `cd frontend && npm run e2e` | Each role's navigation and access, plus the HR, sales/finance, inventory and administration workflows in a real browser. |
+
+The end-to-end suite drives the real stack, not mocks. Before running it:
+
+- seed the database (`php artisan migrate:fresh --seed`);
+- start the API on port 8000 and `npm start` on port 4200;
+- make sure Google Chrome is installed.
+
+Set `E2E_BASE_URL` to test another address. Each test creates uniquely named records and removes them. A few records are kept by design: an archived product, a soft-deleted transaction, and a department kept for its archived employee. Reseed to clear them. `npm run e2e:report` opens the last HTML report.
+
 ## Documentation
 
 - [Requirements](docs/01-requirements.md)

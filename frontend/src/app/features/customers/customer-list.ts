@@ -7,7 +7,7 @@ import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { API } from '@core/http/api';
 import { Customer, Paginated } from '@core/models/api';
 import { OptionsService } from '@core/services/options.service';
@@ -25,6 +25,7 @@ import { CustomerDialog } from './customer-dialog';
 @Component({
   selector: 'app-customer-list',
   imports: [
+    RouterLink,
     MatTableModule,
     MatSortModule,
     MatPaginatorModule,
@@ -86,7 +87,7 @@ import { CustomerDialog } from './customer-dialog';
                       <mat-icon [svgIcon]="c.type === 'company' ? 'domain' : 'person'" />
                     </span>
                     <div class="stack-tight">
-                      <span class="cell-primary">{{ c.display_name }}</span>
+                      <a class="cell-primary row-link" [routerLink]="['/customers', c.id]">{{ c.display_name }}</a>
                       <span class="cell-secondary">{{ c.type === 'company' ? c.name : c.email || '—' }}</span>
                     </div>
                   </div>

@@ -125,3 +125,19 @@ it('does not accept a terminated employee as department manager', function () {
         'code' => $department->code, 'name' => $department->name, 'manager_id' => $leaver->id,
     ])->assertJsonValidationErrors('manager_id');
 });
+
+it('lists departments with current headcount and shows one', function () {
+    $ops = Department::factory()->create(['name' => 'Operations', 'code' => 'OPS']);
+    Department::factory()->create(['name' => 'Legal', 'code' => 'LEG']);
+    Employee::factory()->count(2)->create(['department_id' => $ops->id, 'status' => 'active']);
+    Employee::factory()->create(['department_id' => $ops->id, 'status' => 'terminated', 'termination_date' => now()->subDay()]);
+
+    $this->getJson('/api/v1/departments')
+        ->assertOk()
+        ->assertJsonPath('data.0.name', 'Legal')
+        ->assertJsonFragment(['code' => 'OPS', 'employees_count' => 2]); // terminated staff are not headcount
+
+    $this->getJson('/api/v1/departments?filter[search]=oper')->assertJsonCount(1, 'data');
+    $this->getJson('/api/v1/departments?sort=-employees_count')->assertJsonPath('data.0.code', 'OPS');
+    $this->getJson("/api/v1/departments/{$ops->id}")->assertOk()->assertJsonPath('employees_count', 2);
+});

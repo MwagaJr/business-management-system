@@ -45,7 +45,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      if (error.status === 403 && apiError.code === 'ACCOUNT_DEACTIVATED') {
+      if (error.status === 403 && apiError.code === 'ACCOUNT_DEACTIVATED' && !req.context.get(SKIP_AUTH_REDIRECT)) {
         auth.endSession(undefined, 'deactivated');
         return throwError(() => error);
       }

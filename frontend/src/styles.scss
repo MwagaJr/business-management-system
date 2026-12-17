@@ -366,6 +366,18 @@ h4 {
   font-weight: 560;
   color: var(--mb-text);
 }
+// The record name in a clickable row is also a real link, for keyboard and screen readers.
+a.row-link {
+  text-decoration: none;
+  &:hover {
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--mb-brand);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
 .cell-secondary {
   font-size: 12px;
   color: var(--mb-text-3);

@@ -157,3 +157,57 @@ describe('settings and activity log', function () {
         $this->getJson('/api/v1/activity-logs/modules')->assertOk();
     });
 });
+
+describe('user and role details', function () {
+    beforeEach(fn () => $this->admin = actingAsRole(SystemRole::Administrator));
+
+    it('shows and updates a user, rejecting a taken email', function () {
+        $member = User::factory()->withRole(SystemRole::Viewer)->create(['email' => 'member@example.test']);
+        User::factory()->create(['email' => 'taken@example.test']);
+
+        $this->getJson("/api/v1/users/{$member->id}")
+            ->assertOk()
+            ->assertJsonPath('email', 'member@example.test')
+            ->assertJsonPath('roles', [SystemRole::Viewer->value])
+            ->assertJsonMissingPath('password');
+
+        $payload = ['name' => 'Member Two', 'email' => 'member@example.test', 'roles' => [SystemRole::SalesManager->value]];
+        $this->putJson("/api/v1/users/{$member->id}", $payload)
+            ->assertOk()
+            ->assertJsonPath('name', 'Member Two')
+            ->assertJsonPath('roles', [SystemRole::SalesManager->value]);
+
+        $this->putJson("/api/v1/users/{$member->id}", [...$payload, 'email' => 'TAKEN@example.test'])->assertJsonValidationErrors(['email']);
+        $this->putJson("/api/v1/users/{$member->id}", [...$payload, 'roles' => []])->assertJsonValidationErrors(['roles']);
+    });
+
+    it('shows a role with its permissions and accepts PATCH as an update', function () {
+        $role = Role::findByName(SystemRole::FinanceManager->value, 'web');
+
+        $this->getJson("/api/v1/roles/{$role->id}")
+            ->assertOk()
+            ->assertJsonPath('name', SystemRole::FinanceManager->value)
+            ->assertJsonPath('is_system', true)
+            ->assertJsonFragment(['transactions.create']);
+
+        $id = $this->postJson('/api/v1/roles', ['name' => 'Auditor', 'permissions' => ['dashboard.view']])->assertCreated()->json('id');
+        $this->patchJson("/api/v1/roles/{$id}", ['name' => 'Auditor', 'permissions' => ['dashboard.view', 'reports.view']])
+            ->assertOk()
+            ->assertJsonPath('permissions', ['dashboard.view', 'reports.view']);
+        $this->patchJson("/api/v1/roles/{$id}", ['name' => 'Auditor', 'permissions' => ['made.up']])->assertJsonValidationErrors(['permissions.0']);
+    });
+});
+
+it('serves the option lists the forms are built from', function () {
+    actingAsRole(SystemRole::Viewer);
+
+    $this->getJson('/api/v1/meta/options')
+        ->assertOk()
+        ->assertJsonStructure(['employment_statuses', 'employment_types', 'genders', 'customer_types', 'customer_statuses',
+            'transaction_types', 'payment_methods', 'stock_movement_types', 'manual_stock_movement_types', 'report_types', 'periods'])
+        ->assertJsonFragment(['value' => 'bank_transfer', 'label' => 'Bank Transfer']);
+
+    // Opening stock is recorded by product creation, never chosen by hand.
+    expect(collect($this->getJson('/api/v1/meta/options')->json('manual_stock_movement_types'))->pluck('value'))
+        ->not->toContain('opening');
+});

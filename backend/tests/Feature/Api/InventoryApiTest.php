@@ -124,3 +124,70 @@ it('refuses to delete a category that still has products', function () {
 
     $this->deleteJson("/api/v1/product-categories/{$this->category->id}")->assertStatus(409);
 });
+
+describe('catalogue reads', function () {
+    beforeEach(function () {
+        $other = ProductCategory::factory()->create(['name' => 'Networking']);
+        $this->chair = Product::factory()->for($this->category, 'category')->create(['name' => 'Ergonomic Chair', 'sku' => 'FUR-1', 'reorder_level' => 5]);
+        $this->desk = Product::factory()->for($this->category, 'category')->create(['name' => 'Standing Desk', 'sku' => 'FUR-2', 'reorder_level' => 1]);
+        $this->router = Product::factory()->for($other, 'category')->create(['name' => 'VPN Router', 'sku' => 'NET-1', 'reorder_level' => 0]);
+
+        // Stock through the API, as the application does it.
+        $this->postJson("/api/v1/products/{$this->desk->id}/movements", ['type' => 'purchase', 'quantity' => 10, 'unit_cost' => '100.00'])->assertCreated();
+        $this->postJson("/api/v1/products/{$this->router->id}/movements", ['type' => 'purchase', 'quantity' => 3, 'unit_cost' => '40.00'])->assertCreated();
+        $this->postJson("/api/v1/products/{$this->router->id}/movements", ['type' => 'sale', 'quantity' => 1])->assertCreated();
+    });
+
+    it('lists products with search, category, low-stock filters and sorting', function () {
+        $this->getJson('/api/v1/products')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('data.0.name', 'Ergonomic Chair')
+            ->assertJsonStructure(['data' => [['id', 'sku', 'name', 'category' => ['id', 'name'], 'quantity_on_hand', 'cost_price', 'selling_price']], 'meta']);
+
+        $this->getJson('/api/v1/products?filter[search]=router')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.sku', 'NET-1');
+        $this->getJson("/api/v1/products?filter[category_id]={$this->category->id}")->assertJsonPath('meta.total', 2);
+        // Chair: 0 on hand ≤ reorder level 5. Desk 10 > 1, router 2 > 0.
+        $this->getJson('/api/v1/products?filter[low_stock]=1')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.sku', 'FUR-1');
+        $this->getJson('/api/v1/products?sort=-stock_value')->assertJsonPath('data.0.sku', 'FUR-2');
+        $this->getJson('/api/v1/products?sort=-quantity_on_hand')->assertJsonPath('data.0.quantity_on_hand', 10);
+    });
+
+    it('rejects unknown filters and sorts with a 400 envelope', function () {
+        expectApiError($this->getJson('/api/v1/products?filter[secret]=1'), 400, 'INVALID_QUERY');
+        expectApiError($this->getJson('/api/v1/products?sort=password'), 400, 'INVALID_QUERY');
+    });
+
+    it('lists the ledger of one product, newest first, with running balances', function () {
+        $this->getJson("/api/v1/products/{$this->router->id}/movements")
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.type', 'sale')
+            ->assertJsonPath('data.0.quantity_change', -1)
+            ->assertJsonPath('data.0.balance_after', 2)
+            ->assertJsonPath('data.1.balance_after', 3);
+    });
+
+    it('lists all stock movements with type and product filters', function () {
+        $this->getJson('/api/v1/stock-movements')->assertOk()->assertJsonPath('meta.total', 3);
+        $this->getJson('/api/v1/stock-movements?filter[type]=purchase')->assertJsonPath('meta.total', 2);
+        $this->getJson("/api/v1/stock-movements?filter[product_id]={$this->desk->id}")
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.product.sku', 'FUR-2');
+    });
+
+    it('manages product categories with product counts', function () {
+        $this->getJson('/api/v1/product-categories')
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Networking', 'products_count' => 1]);
+
+        $id = $this->postJson('/api/v1/product-categories', ['name' => 'Cables', 'description' => 'Patch leads'])
+            ->assertCreated()->json('id');
+        $this->postJson('/api/v1/product-categories', ['name' => 'Cables'])->assertJsonValidationErrors(['name']);
+        $this->postJson('/api/v1/product-categories', [])->assertJsonValidationErrors(['name']);
+
+        $this->putJson("/api/v1/product-categories/{$id}", ['name' => 'Cables & Leads'])->assertOk()->assertJsonPath('name', 'Cables & Leads');
+        $this->getJson("/api/v1/product-categories/{$id}")->assertOk()->assertJsonPath('products_count', 0);
+        $this->deleteJson("/api/v1/product-categories/{$id}")->assertNoContent();
+    });
+});

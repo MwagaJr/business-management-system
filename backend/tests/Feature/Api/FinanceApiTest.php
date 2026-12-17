@@ -122,3 +122,27 @@ it('soft deletes a transaction', function () {
     $this->deleteJson("/api/v1/transactions/{$transaction->id}")->assertNoContent();
     $this->assertSoftDeleted($transaction);
 });
+
+it('lists categories by type with usage counts and manages them', function () {
+    Transaction::factory()->for($this->sales, 'category')->count(2)->create(['type' => 'income']);
+
+    $this->getJson('/api/v1/financial-categories')
+        ->assertOk()
+        ->assertJsonPath('data.0.type', 'expense') // sorted by type, then name
+        ->assertJsonFragment(['name' => 'Sales', 'transactions_count' => 2]);
+    $this->getJson('/api/v1/financial-categories?filter[type]=income')->assertJsonCount(1, 'data');
+
+    $id = $this->postJson('/api/v1/financial-categories', ['name' => 'Grants', 'type' => 'income', 'color' => '#2448c8'])
+        ->assertCreated()
+        ->assertJsonPath('is_active', true)
+        ->json('id');
+    $this->getJson("/api/v1/financial-categories/{$id}")->assertOk()->assertJsonPath('name', 'Grants');
+
+    $this->postJson('/api/v1/financial-categories', ['name' => 'Grants', 'type' => 'income'])->assertJsonValidationErrors(['name']);
+    $this->postJson('/api/v1/financial-categories', ['name' => 'Odd', 'type' => 'refund', 'color' => 'blue'])
+        ->assertJsonValidationErrors(['type', 'color']);
+
+    $this->putJson("/api/v1/financial-categories/{$id}", ['name' => 'Grants', 'type' => 'income', 'is_active' => false])
+        ->assertOk()->assertJsonPath('is_active', false);
+    $this->getJson('/api/v1/financial-categories?filter[is_active]=false')->assertJsonCount(1, 'data');
+});

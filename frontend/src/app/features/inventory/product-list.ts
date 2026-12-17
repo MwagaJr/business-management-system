@@ -96,7 +96,7 @@ import { ProductDialog } from './product-dialog';
                 <th mat-header-cell *matHeaderCellDef mat-sort-header>Product</th>
                 <td mat-cell *matCellDef="let p">
                   <div class="stack-tight">
-                    <span class="cell-primary" [class.inactive]="!p.is_active">{{ p.name }}</span>
+                    <a class="cell-primary row-link" [class.inactive]="!p.is_active" [routerLink]="['/inventory/products', p.id]">{{ p.name }}</a>
                     <span class="cell-secondary"><span class="mono">{{ p.sku }}</span> · {{ p.category?.name }}</span>
                   </div>
                 </td>

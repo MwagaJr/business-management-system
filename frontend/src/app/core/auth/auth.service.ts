@@ -2,7 +2,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
-import { API, SILENT_ERRORS, SKIP_AUTH_REDIRECT } from '@core/http/api';
+import { API, SILENT_ERRORS, SKIP_AUTH_REDIRECT, toApiError } from '@core/http/api';
 import { User } from '@core/models/api';
 
 export const SUPER_ADMIN = 'Super Admin';
@@ -31,6 +31,7 @@ export class AuthService {
 
   private readonly currentUser = signal<User | null>(null);
   private session?: Promise<User | null>;
+  private probeFailure: 'deactivated' | null = null;
 
   readonly user = this.currentUser.asReadonly();
   readonly isAuthenticated = computed(() => this.currentUser() !== null);
@@ -56,10 +57,18 @@ export class AuthService {
         .get<User>(`${API}/auth/me`, { context: new HttpContext().set(SILENT_ERRORS, true).set(SKIP_AUTH_REDIRECT, true) })
         .pipe(
           tap((user) => this.currentUser.set(user)),
-          catchError(() => of(null)),
+          catchError((error: unknown) => {
+            this.probeFailure = toApiError(error).code === 'ACCOUNT_DEACTIVATED' ? 'deactivated' : null;
+            return of(null);
+          }),
         ),
     );
     return this.session;
+  }
+
+  /** Why the session probe found no user, when it was not simply "signed out". */
+  signedOutReason(): 'deactivated' | null {
+    return this.probeFailure;
   }
 
   csrf(): Observable<void> {

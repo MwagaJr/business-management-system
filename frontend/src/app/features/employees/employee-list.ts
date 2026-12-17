@@ -44,7 +44,7 @@ import { injectListQuery, latestValue } from '@shared/utils/list-query';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
-      <app-page-header title="Employees" [subtitle]="total() + ' people across ' + departments().length + ' departments'">
+      <app-page-header title="Employees" [subtitle]="headcount()">
         <a mat-stroked-button routerLink="/departments"><mat-icon svgIcon="account_tree" /> Departments</a>
         <a mat-flat-button *appCan="'employees.create'" routerLink="/employees/new"><mat-icon svgIcon="person_add" /> Add employee</a>
       </app-page-header>
@@ -94,7 +94,7 @@ import { injectListQuery, latestValue } from '@shared/utils/list-query';
                   <div class="person">
                     <span class="avatar">{{ e.full_name | initials }}</span>
                     <div class="stack-tight">
-                      <span class="cell-primary">{{ e.full_name }}</span>
+                      <a class="cell-primary row-link" [routerLink]="['/employees', e.id]">{{ e.full_name }}</a>
                       <span class="cell-secondary">{{ e.email }}</span>
                     </div>
                   </div>
@@ -159,6 +159,11 @@ export class EmployeeList {
   protected readonly page = latestValue(this.list);
   protected readonly total = computed(() => this.page()?.meta.total ?? 0);
   protected readonly departments = computed(() => (this.departmentList.hasValue() ? this.departmentList.value().data : []));
+  protected readonly headcount = computed(() => {
+    const people = this.total() === 1 ? 'person' : 'people';
+    const depts = this.departments().length === 1 ? 'department' : 'departments';
+    return `${this.total()} ${people} across ${this.departments().length} ${depts}`;
+  });
 
   protected open(employee: Employee): void {
     void this.router.navigate(['/employees', employee.id]);
