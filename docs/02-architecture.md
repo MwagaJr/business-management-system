@@ -124,7 +124,7 @@ Full OpenAPI documentation is produced in Phase 3. All routes are under `/api/v1
 
 | Module | Endpoints | Permission |
 |--------|-----------|------------|
-| Auth | `POST auth/login`, `POST auth/logout`, `POST auth/register`, `POST auth/forgot-password`, `POST auth/reset-password`, `GET/PUT auth/me`, `PUT auth/me/password`, `POST auth/tokens` | public / authenticated |
+| Auth | `POST auth/login`, `POST auth/logout`, `POST auth/register`, `POST auth/forgot-password`, `POST auth/reset-password`, `GET/PUT auth/me`, `PUT auth/me/password` (login returns a session for the SPA or a bearer token for other clients) | public / authenticated |
 | Dashboard | `GET dashboard/summary`, `GET dashboard/charts` | `dashboard.view` |
 | Departments | `apiResource departments` | `departments.view` / `departments.manage` |
 | Employees | `apiResource employees` | `employees.{view,create,update,delete}` |
@@ -137,8 +137,9 @@ Full OpenAPI documentation is produced in Phase 3. All routes are under `/api/v1
 | Reports | `GET reports/{financial,employees,customers,inventory}?format=json\|pdf\|xlsx` | `reports.view` (+ `reports.export` for files) |
 | Users | `apiResource users`, `PATCH users/{id}/status` | `users.*` |
 | Roles | `apiResource roles`, `GET permissions` | `roles.manage` |
-| Activity log | `GET activity-logs` | `activity-logs.view` |
+| Activity log | `GET activity-logs`, `GET activity-logs/modules` | `activity-logs.view` |
 | Settings | `GET settings`, `PUT settings`, `GET settings/public` (no auth: company name, registration flag) | `settings.manage` |
+| Meta | `GET meta/options` (enum values and labels for forms and filters) | authenticated |
 | Health | `GET /api/health` | public |
 
 ### 3.5 Authorization model

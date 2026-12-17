@@ -37,6 +37,8 @@ npm install
 npx ng serve                        # http://localhost:4200
 ```
 
+Run the API with `php artisan serve` (http://localhost:8000). Interactive API documentation (Swagger UI) is at http://localhost:8000/api/documentation; after changing endpoint annotations, regenerate it with `php artisan l5-swagger:generate`.
+
 Demo login (every account uses the password `Password123!`): `superadmin@meridian.test`, `admin@`, `finance@`, `hr@`, `sales@`, `inventory@` and `viewer@meridian.test`. See [docs/03-database.md](docs/03-database.md#demo-accounts).
 
 ## Documentation

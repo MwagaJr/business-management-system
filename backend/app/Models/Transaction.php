@@ -91,4 +91,9 @@ class Transaction extends Model
             ->when($from, fn (Builder $q) => $q->whereDate('transaction_date', '>=', $from))
             ->when($to, fn (Builder $q) => $q->whereDate('transaction_date', '<=', $to));
     }
+
+    protected function activitySubjectLabel(): string
+    {
+        return (string) $this->reference;
+    }
 }

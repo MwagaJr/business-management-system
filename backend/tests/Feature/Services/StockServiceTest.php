@@ -7,6 +7,8 @@ use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\StockService;
+use Illuminate\Database\Eloquent\MassAssignmentException;
+use Illuminate\Database\Eloquent\Model;
 
 beforeEach(function () {
     $this->service = app(StockService::class);
@@ -101,14 +103,25 @@ it('makes the ledger immutable', function () {
 });
 
 it('does not allow stock or cost to be mass-assigned on products', function () {
-    $product = Product::create([
+    $attributes = [
         'sku' => 'test-1',
         'name' => 'Test',
         'category_id' => $this->product->category_id,
         'selling_price' => 10,
         'quantity_on_hand' => 999,
         'cost_price' => 1,
-    ]);
+    ];
+
+    // Outside production the attempt fails loudly...
+    expect(fn () => Product::create($attributes))->toThrow(MassAssignmentException::class, 'quantity_on_hand, cost_price');
+
+    // ...and in production the guarded fields are silently dropped.
+    Model::preventSilentlyDiscardingAttributes(false);
+    try {
+        $product = Product::create($attributes);
+    } finally {
+        Model::preventSilentlyDiscardingAttributes();
+    }
 
     expect($product->fresh()->quantity_on_hand)->toBe(0)
         ->and($product->sku)->toBe('TEST-1');

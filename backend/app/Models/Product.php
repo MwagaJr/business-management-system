@@ -32,6 +32,14 @@ class Product extends Model
         'is_active',
     ];
 
+    protected $attributes = [
+        'unit' => 'pcs',
+        'cost_price' => 0,
+        'quantity_on_hand' => 0,
+        'reorder_level' => 0,
+        'is_active' => true,
+    ];
+
     protected function casts(): array
     {
         return [

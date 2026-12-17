@@ -32,6 +32,17 @@ class User extends Authenticatable
         'password',
     ];
 
+    /** Mirrors the column default so new instances are complete before they are reloaded. */
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
+    /**
+     * Roles and permissions always belong to the "web" guard, whether the request was
+     * authenticated by a Sanctum token or a session (Sanctum switches the default guard).
+     */
+    protected string $guard_name = 'web';
+
     /** @var list<string> */
     protected $hidden = [
         'password',

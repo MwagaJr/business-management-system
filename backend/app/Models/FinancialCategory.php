@@ -23,6 +23,11 @@ class FinancialCategory extends Model
         'is_active',
     ];
 
+    protected $attributes = [
+        'color' => '#64748B',
+        'is_active' => true,
+    ];
+
     protected function casts(): array
     {
         return [

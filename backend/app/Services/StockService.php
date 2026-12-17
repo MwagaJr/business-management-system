@@ -75,6 +75,18 @@ class StockService
                 'created_at' => $occurredAt ?? now(),
             ]);
 
+            activity('stock')
+                ->performedOn($locked)
+                ->causedBy($user)
+                ->event($type->value)
+                ->withProperties([
+                    'sku' => $locked->sku,
+                    'quantity_change' => $change,
+                    'balance_after' => $newBalance,
+                    'reference' => $reference,
+                ])
+                ->log(sprintf('%s: %+d %s of %s', $type->label(), $change, $locked->unit, $locked->sku));
+
             // Keep the caller's instance in sync with the locked row.
             $product->setRawAttributes($locked->getAttributes(), true);
 

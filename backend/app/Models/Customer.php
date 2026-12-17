@@ -38,6 +38,10 @@ class Customer extends Model
         'notes',
     ];
 
+    protected $attributes = [
+        'status' => 'active',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -90,6 +94,14 @@ class Customer extends Model
         return $this->transactions()->where('type', TransactionType::Income->value);
     }
 
+    /** Adds lifetime_revenue, transactions_count and last_transaction_date (computed in SQL). */
+    public function scopeWithRevenueStats(Builder $query): void
+    {
+        $query->withSum('payments as lifetime_revenue', 'amount')
+            ->withCount('transactions')
+            ->withMax('transactions as last_transaction_date', 'transaction_date');
+    }
+
     public function scopeSearch(Builder $query, string $term): void
     {
         $like = '%'.addcslashes(trim($term), '%_\\').'%';
@@ -101,5 +113,10 @@ class Customer extends Model
                 ->orWhere('phone', 'ILIKE', $like)
                 ->orWhere('customer_number', 'ILIKE', $like);
         });
+    }
+
+    protected function activitySubjectLabel(): string
+    {
+        return (string) ($this->company_name ?: $this->name);
     }
 }

@@ -42,6 +42,10 @@ class Employee extends Model
         'notes',
     ];
 
+    protected $attributes = [
+        'status' => 'active',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -112,5 +116,10 @@ class Employee extends Model
                 ->orWhere('email', 'ILIKE', $like)
                 ->orWhere('employee_number', 'ILIKE', $like);
         });
+    }
+
+    protected function activitySubjectLabel(): string
+    {
+        return "{$this->first_name} {$this->last_name}";
     }
 }

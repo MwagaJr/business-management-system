@@ -75,7 +75,7 @@ it('connects products, categories and stock movements', function () {
     expect($category->products)->toHaveCount(1)
         ->and($product->category->is($category))->toBeTrue()
         ->and($product->movements)->toHaveCount(2)
-        ->and($product->movements->first()->product->is($product))->toBeTrue();
+        ->and(StockMovement::with('product')->first()->product->is($product))->toBeTrue();
 });
 
 it('still resolves the product of a movement after the product is soft-deleted', function () {

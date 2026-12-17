@@ -24,7 +24,7 @@ class RolesAndPermissionsSeeder extends Seeder
         $registrar = app(PermissionRegistrar::class);
         $registrar->forgetCachedPermissions();
 
-        $guard = config('auth.defaults.guard');
+        $guard = 'web';
 
         foreach (Permission::cases() as $permission) {
             PermissionModel::findOrCreate($permission->value, $guard);
