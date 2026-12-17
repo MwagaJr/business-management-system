@@ -1,0 +1,33 @@
+# Development services.
+# Phase 2: database + mail catcher only (the API and SPA run on the host).
+# Phase 7 extends this with the php-fpm, queue and nginx services.
+name: meridian
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-meridian}
+      POSTGRES_USER: ${DB_USERNAME:-meridian}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    ports:
+      - "127.0.0.1:${DB_FORWARD_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAIL_FORWARD_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_DASHBOARD_PORT:-8025}:8025"
+
+volumes:
+  pgdata:
